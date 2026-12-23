@@ -1,10 +1,11 @@
 import { integer, text } from 'drizzle-orm/sqlite-core';
+import { v7 } from 'uuid';
 
-/** Client-generated UUID, so rows created offline on the phone can't collide. */
+/** Server-generated UUIDv7: starts with a timestamp, so IDs sort by creation time. */
 export const id = () =>
   text('id')
     .primaryKey()
-    .$defaultFn(() => crypto.randomUUID());
+    .$defaultFn(() => v7());
 
 /** Timestamps every synced row needs. `deletedAt` is a soft delete: synced rows are never hard-deleted. */
 export const syncColumns = () => ({

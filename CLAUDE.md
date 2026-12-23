@@ -87,7 +87,7 @@ packages/core  Shared TypeScript source, no build step: Drizzle schema in src/sc
 
 **IDs are UUIDv7, generated on the server:**
 - UUIDv7 starts with a timestamp, so IDs sort by creation time and new rows go in index order, unlike random v4 IDs. Generate them with the `uuid` package's `v7()`; Node's `crypto.randomUUID()` only makes v4.
-- `packages/core/src/schema/columns.ts` still uses `crypto.randomUUID()` (v4), and its comment still says "client-generated". Switch it to `v7()` and fix the comment during the DB work.
+- The `id()` helper in `packages/core/src/schema/columns.ts` does this by default when a row is inserted without an `id`.
 - Pinboard import: pass the bookmark's original Pinboard `time` as `v7({ msecs })`, so imported IDs sort by when each bookmark was first saved, not by import time.
 - IDs stay UUIDs anyway, so offline edits could be added later without migrating IDs. That would mean client-side v7 IDs (on the phone, the `uuid` package needs a `crypto.getRandomValues` polyfill such as `expo-crypto`), a push step, latest-`updated_at`-wins conflicts, and merging duplicate tag names. Don't build any of that unless asked.
 
