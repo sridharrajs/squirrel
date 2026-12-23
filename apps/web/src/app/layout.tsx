@@ -14,7 +14,7 @@ const geistMono = Geist_Mono({
 
 export const metadata: Metadata = {
   title: "sq",
-  description: "Personal bookmark manager",
+  description: "A smart client for managing all your bookmarks",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
