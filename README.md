@@ -2,7 +2,7 @@
 
 A personal bookmark manager for the web and mobile. sq imports your bookmarks from [Pinboard](https://pinboard.in) once. After that, sq is where you keep and manage them: you save, edit, tag, search and read bookmarks in sq itself.
 
-> **Status:** scaffolded. The web and mobile apps boot as placeholder screens. Database, login, the Pinboard import and sync are still to be built.
+> **Status:** web login works, with the owner account created by a seed script. The apps are otherwise placeholder screens. Mobile login, the Pinboard import and sync are still to be built.
 
 ## Features (planned)
 
@@ -91,16 +91,22 @@ packages/core  Shared TypeScript: Drizzle schema (and later the Pinboard import 
 
 The schema lives in `packages/core/src/schema/`. More tables will be added as features grow (for example collections or reading progress).
 
-## Accounts and login (planned)
+## Accounts and login
 
-There's no signup page. A seed script (`db:seed`) creates the owner account:
-- It asks for a username and password in the terminal.
-- It hashes the password and stores only the hash in the `users` table.
-- Re-running it changes the password; no redeploy needed.
+There's no signup page. A seed script creates the owner account. With the database settings in `apps/web/.env.local`:
+
+```bash
+pnpm --filter @sq/web db:migrate   # create or update the tables
+pnpm --filter @sq/web db:seed      # create the owner account
+```
+
+- It prints which database it's using, then asks for a username and password (at least 12 characters) in the terminal.
+- It hashes the password with scrypt and stores only the hash in the `users` table.
+- Re-running it changes the username or password and ends existing logins; no redeploy needed.
 
 After that:
-- **Web:** you log in once and get a signed session cookie.
-- **Mobile:** you log in once and the app keeps a signed token in secure storage.
+- **Web:** you log in once and get a signed session cookie that lasts 30 days.
+- **Mobile (planned):** you log in once and the app keeps a signed token in secure storage.
 
 ## Design decisions
 
@@ -128,7 +134,7 @@ Environment variables (Vercel; for local dev, copy `apps/web/.env.example` to `a
 ```
 TURSO_DATABASE_URL     Turso database URL (libsql://...)
 TURSO_AUTH_TOKEN       Turso database token
-SESSION_SECRET         Secret for signing web sessions and mobile tokens
+SESSION_SECRET         Secret for signing web sessions and mobile tokens (32+ characters: openssl rand -base64 32)
 PINBOARD_AUTH_TOKEN    Pinboard API token (username:TOKEN), only needed for the import
 CRON_SECRET            Protects Vercel Cron endpoints
 ```
