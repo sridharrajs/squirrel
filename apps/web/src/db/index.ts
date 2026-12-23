@@ -1,12 +1,20 @@
 import 'server-only';
 
-import { drizzle } from 'drizzle-orm/libsql';
 import * as schema from '@sq/core/schema';
+import { drizzle } from 'drizzle-orm/libsql';
 
-export const db = drizzle({
-  connection: {
-    url: process.env.TURSO_DATABASE_URL!,
-    authToken: process.env.TURSO_AUTH_TOKEN,
-  },
-  schema,
-});
+const connect = () =>
+  drizzle({
+    connection: {
+      url: process.env.TURSO_DATABASE_URL!,
+      authToken: process.env.TURSO_AUTH_TOKEN,
+    },
+    schema,
+  });
+
+let db: ReturnType<typeof connect> | undefined;
+
+/** Connects on first use, so builds don't need database credentials. */
+export function getDb() {
+  return (db ??= connect());
+}

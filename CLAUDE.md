@@ -11,8 +11,8 @@ sq is a **personal, single-user** bookmark manager with a web app and a mobile a
 README.md has the stack, data model and the reasons behind each decision. Don't re-argue those choices (Drizzle over Prisma, Turso, pnpm, Turborepo) without a concrete new problem.
 
 **Status:**
-- Done: both apps are scaffolded and boot as placeholder screens.
-- Not started: database work (migrations, seeding, sync), auth and the Pinboard import. The Drizzle schema and DB client exist, but no migration has been generated or run.
+- Done: both apps are scaffolded, the first migration exists, and web login works with a seeded owner account.
+- Not started: mobile login, bookmark screens and API, sync, and the Pinboard import.
 
 ## Toolchain
 
@@ -44,8 +44,9 @@ Mobile (`apps/mobile`):
 - Add packages with `npx expo install <pkg>`, not `pnpm add`, so versions match the Expo SDK.
 - `npx expo-doctor` diagnoses config and dependency issues.
 
-Database (`apps/web`, not run yet):
-- `db:generate`, `db:migrate` and `db:studio` wrap drizzle-kit.
+Database (`apps/web`):
+- `db:generate`, `db:migrate` and `db:studio` wrap drizzle-kit. Migrations are in `apps/web/drizzle/`.
+- `db:seed` creates or updates the owner account.
 - `drizzle.config.ts` loads `.env.local` itself, because drizzle-kit doesn't read Next.js env files.
 
 There are no tests yet.
@@ -107,15 +108,17 @@ packages/core  Shared TypeScript source, no build step: Drizzle schema in src/sc
 - When adding a table, decide whether it is synced or server-only.
 
 **DB access in web:**
-- `apps/web/src/db/index.ts` exports a Drizzle client.
+- `apps/web/src/db/index.ts` exports `getDb()`, which connects on first use so builds don't need database credentials.
 - It starts with `import 'server-only'`, so importing it from client components fails the build.
 
-**Auth (planned; not built yet):**
-- Single owner, no signup. One row in `users` holds a password hash, created by a seed script that prompts for the password.
-- Login issues a JWT signed with `SESSION_SECRET`: an HttpOnly cookie for web, a Bearer token for mobile.
-- Password hashing runs only in the Node runtime. Middleware/proxy only verifies the JWT.
-- Cron endpoints use `CRON_SECRET` instead of the user login.
-- Fill in the details here once auth is built.
+**Auth (web login built; mobile not yet):**
+- Single owner, no signup. `apps/web/scripts/seed.mts` (`db:seed`) creates or updates the one row in `users`. It needs a real terminal, and never takes the password as an argument or env var.
+- Passwords are hashed with scrypt from `node:crypto` (`src/lib/password.ts`). The cost settings are stored with each hash.
+- Login sets an HttpOnly cookie holding a JWT signed with `SESSION_SECRET`, valid for 30 days (`src/lib/token.ts`). The JWT includes a fingerprint of the password hash, so changing the password ends existing sessions.
+- `src/proxy.ts` redirects signed-out visitors to `/login`. It covers every path except `/login` and static files, and only checks the JWT.
+- **Call `requireOwner()` (`src/lib/auth.ts`) in every page, Server Action and API route that touches data.** It also checks the database. It reads cookies, so in pages it must run inside `<Suspense>` (Cache Components is on).
+- Not built: a Bearer token login for mobile, and limits on repeated login attempts.
+- `/api` routes for mobile and cron will need their own auth and an exception in the proxy, because the proxy redirects them to `/login`. Cron endpoints use `CRON_SECRET` instead of the user login.
 
 **Secrets:**
 - They live in Vercel env vars, plus `apps/web/.env.local` for local dev; `.env.example` lists them.
