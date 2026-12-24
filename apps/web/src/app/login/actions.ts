@@ -22,5 +22,5 @@ export async function login(_previous: LoginState, formData: FormData): Promise<
   }
   if (!signedIn) return { error: 'Wrong username or password.', username };
 
-  redirect('/');
+  redirect('/inbox');
 }
