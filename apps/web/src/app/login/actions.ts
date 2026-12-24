@@ -2,7 +2,7 @@
 
 import { redirect } from 'next/navigation';
 
-import { signIn } from '@/lib/auth';
+import { signIn, type SignInResult } from '@/lib/auth';
 
 export type LoginState = { error: string; username: string } | null;
 
@@ -13,14 +13,19 @@ export async function login(_previous: LoginState, formData: FormData): Promise<
     return { error: 'Enter your username and password.', username };
   }
 
-  let signedIn: boolean;
+  let result: SignInResult;
   try {
-    signedIn = await signIn(username, password);
+    result = await signIn(username, password);
   } catch (error) {
     console.error('Login failed', error);
     return { error: 'Something went wrong. Try again in a moment.', username };
   }
-  if (!signedIn) return { error: 'Wrong username or password.', username };
+  if (result.status === 'blocked') {
+    const { minutes } = result;
+    const wait = `${minutes} ${minutes === 1 ? 'minute' : 'minutes'}`;
+    return { error: `Too many attempts. Try again in ${wait}.`, username };
+  }
+  if (result.status === 'wrong') return { error: 'Wrong username or password.', username };
 
   redirect('/inbox');
 }

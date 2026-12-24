@@ -9,21 +9,28 @@ import { cache } from 'react';
 
 import { getDb } from '@/db';
 
+import { clearAttempts, countAttempt } from './login-limit';
 import { hashPassword, verifyPassword } from './password';
 import { SESSION_COOKIE, SESSION_SECONDS, signSession, verifySession } from './token';
 
 const passwordTag = (passwordHash: string) =>
   createHash('sha256').update(passwordHash).digest('base64url').slice(0, 22);
 
+export type SignInResult = { status: 'ok' | 'wrong' } | { status: 'blocked'; minutes: number };
+
 /** Checks the login details and, if they match, sets the session cookie. */
-export async function signIn(username: string, password: string) {
+export async function signIn(username: string, password: string): Promise<SignInResult> {
+  // Count the attempt before checking it, so parallel requests can't get past the limit.
+  const minutes = await countAttempt();
+  if (minutes) return { status: 'blocked', minutes };
+
   const [user] = await getDb().select().from(users).where(eq(users.username, username)).limit(1);
   if (!user) {
     // Do the same work as a real check, so response time doesn't reveal whether the username exists.
     await hashPassword(password);
-    return false;
+    return { status: 'wrong' };
   }
-  if (!(await verifyPassword(password, user.passwordHash))) return false;
+  if (!(await verifyPassword(password, user.passwordHash))) return { status: 'wrong' };
 
   const token = await signSession({
     userId: user.id,
@@ -36,7 +43,8 @@ export async function signIn(username: string, password: string) {
     path: '/',
     maxAge: SESSION_SECONDS,
   });
-  return true;
+  await clearAttempts();
+  return { status: 'ok' };
 }
 
 export async function signOut() {
