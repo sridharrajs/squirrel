@@ -1,9 +1,12 @@
+import type { Metadata } from 'next';
 import { Suspense } from 'react';
 
 import { NavBar } from '@/components/nav-bar';
 import { requireOwner } from '@/lib/auth';
 
-export default function Home() {
+export const metadata: Metadata = { title: 'Inbox · sq' };
+
+export default function InboxPage() {
   return (
     <>
       <NavBar />

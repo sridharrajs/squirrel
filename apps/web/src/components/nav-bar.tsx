@@ -12,7 +12,7 @@ export function NavBar() {
     <header className="border-b border-zinc-200 dark:border-zinc-800">
       <nav className="flex h-14 items-center justify-between px-4 sm:px-6">
         {/* Placeholder until there's a logo. */}
-        <Link href="/" className="text-lg font-semibold">
+        <Link href="/inbox" className="text-lg font-semibold">
           squirrel
         </Link>
         <Suspense fallback={<span className={avatarClass} />}>

@@ -115,6 +115,7 @@ packages/core  Shared TypeScript source, no build step: Drizzle schema in src/sc
 - Single owner, no signup. `apps/web/scripts/seed.mts` (`db:seed`) creates or updates the one row in `users`. It needs a real terminal, and never takes the password as an argument or env var.
 - Passwords are hashed with scrypt from `node:crypto` (`src/lib/password.ts`). The cost settings are stored with each hash.
 - Login sets an HttpOnly cookie holding a JWT signed with `SESSION_SECRET`, valid for 30 days (`src/lib/token.ts`). The JWT includes a fingerprint of the password hash, so changing the password ends existing sessions.
+- `/inbox` is the default page: login goes there, and `/` redirects to it (`next.config.ts`).
 - `src/proxy.ts` redirects signed-out visitors to `/login`. It covers every path except `/login` and static files, and only checks the JWT.
 - **Call `requireOwner()` (`src/lib/auth.ts`) in every page, Server Action and API route that touches data.** It also checks the database. It reads cookies, so in pages it must run inside `<Suspense>` (Cache Components is on).
 - Not built: a Bearer token login for mobile, and limits on repeated login attempts.
