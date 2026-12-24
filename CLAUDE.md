@@ -102,7 +102,7 @@ packages/core  Shared TypeScript source, no build step: Drizzle schema in src/sc
 **Schema shared between server and phone (`packages/core/src/schema/`):**
 - The Drizzle schema is used by both libSQL (Turso) and expo-sqlite. Avoid features that only one of them supports.
 - Synced tables (`synced.ts`): `bookmarks`, `tags`, `bookmark_tags`.
-- Server-only tables (`server.ts`): `users`, `imports`.
+- Server-only tables (`server.ts`): `users`, `login_attempts`, `imports`.
 - `index.ts` re-exports both and is for the server only. The mobile app must import `@sq/core/schema/synced`, and the sync feed must never send server-only tables.
 - Synced rows have `updated_at` (for sync cursors) and `deleted_at`. Deletes are soft deletes, so they can reach the phone.
 - When adding a table, decide whether it is synced or server-only.
@@ -117,7 +117,8 @@ packages/core  Shared TypeScript source, no build step: Drizzle schema in src/sc
 - Login sets an HttpOnly cookie holding a JWT signed with `SESSION_SECRET`, valid for 30 days (`src/lib/token.ts`). The JWT includes a fingerprint of the password hash, so changing the password ends existing sessions.
 - `src/proxy.ts` redirects signed-out visitors to `/login`. It covers every path except `/login` and static files, and only checks the JWT.
 - **Call `requireOwner()` (`src/lib/auth.ts`) in every page, Server Action and API route that touches data.** It also checks the database. It reads cookies, so in pages it must run inside `<Suspense>` (Cache Components is on).
-- Not built: a Bearer token login for mobile, and limits on repeated login attempts.
+- `signIn()` allows 5 attempts per network address in 15 minutes (`src/lib/login-limit.ts`). The address comes from `x-forwarded-for`, which can be trusted only because Vercel overwrites it.
+- Not built: a Bearer token login for mobile. It should go through `signIn()`'s limit too.
 - `/api` routes for mobile and cron will need their own auth and an exception in the proxy, because the proxy redirects them to `/login`. Cron endpoints use `CRON_SECRET` instead of the user login.
 
 **Secrets:**

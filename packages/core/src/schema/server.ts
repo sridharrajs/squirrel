@@ -13,6 +13,13 @@ export const users = sqliteTable('users', {
     .$defaultFn(() => new Date()),
 });
 
+/** Recent login attempts per network address. A row is removed on login or once its window has passed. */
+export const loginAttempts = sqliteTable('login_attempts', {
+  address: text('address').primaryKey(),
+  attempts: integer('attempts').notNull(),
+  firstAttemptAt: integer('first_attempt_at', { mode: 'timestamp_ms' }).notNull(),
+});
+
 export const imports = sqliteTable('imports', {
   id: integer('id').primaryKey({ autoIncrement: true }),
   status: text('status', { enum: ['running', 'succeeded', 'failed'] }).notNull(),

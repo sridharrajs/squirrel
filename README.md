@@ -87,6 +87,7 @@ packages/core  Shared TypeScript: Drizzle schema (and later the Pinboard import 
 | `bookmarks` | URL, title, notes, read-later and private flags, timestamps |
 | `tags` | Tag names |
 | `bookmark_tags` | Links bookmarks to tags (many-to-many) |
+| `login_attempts` | Recent login attempts per network address, for limiting password guesses. Server only. |
 | `imports` | History of Pinboard imports: when, how many added or updated, status. Server only. |
 
 The schema lives in `packages/core/src/schema/`. More tables will be added as features grow (for example collections or reading progress).
@@ -105,7 +106,7 @@ pnpm --filter @sq/web db:seed      # create the owner account
 - Re-running it changes the username or password and ends existing logins; no redeploy needed.
 
 After that:
-- **Web:** you log in once and get a signed session cookie that lasts 30 days.
+- **Web:** you log in once and get a signed session cookie that lasts 30 days. After 5 wrong attempts from one network address, logging in from there is blocked until 15 minutes after the first one.
 - **Mobile (planned):** you log in once and the app keeps a signed token in secure storage.
 
 ## Design decisions
